@@ -104,7 +104,15 @@ define(['core/url', 'mod_vpl/vplutil', 'mod_vpl/vplui', 'qtype_vplquestion/repos
             },
             run: function(type, conInfo, ws) {
                 var _this = this;
-                terminal.connect(conInfo.executionURL, function() {
+                var connectTerminal = function(url, onClose) {
+                    if (typeof terminal.focus === 'function') {
+                        // Signature of terminal.connect did change between versions 4.5.0 and 5.0.0.
+                        terminal.connect(url, terminal.focus, onClose);
+                    } else {
+                        terminal.connect(url, onClose);
+                    }
+                };
+                connectTerminal(conInfo.executionURL, function() {
                     ws.close();
                     if (!_this.resultSet) {
                         // This may happen for the run action.

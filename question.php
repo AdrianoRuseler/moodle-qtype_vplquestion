@@ -172,15 +172,33 @@ class qtype_vplquestion_question extends question_graded_automatically {
      * @return boolean
      */
     public function use_async_evaluation() {
-        // Check that the question uses async evaluation, that it is allowed from admin settigns and that a step is set.
-        // For dry regrades and preview, do not use async evaluation (because we can not properly apply the "needs grading" state).
-        $asyncevaladminsetting = get_config('qtype_vplquestion', 'asynceval');
+        global $DB;
+        if ($this->step === null) {
+            return false; // No step set, can't do any asynchronous processing.
+        }
+        $asyncevaladminsetting = get_config('qtype_vplquestion', 'asynceval'); // 2 means force, 1 means allow, 0 means disabled.
         $isenabledforquestion = $asyncevaladminsetting == 2 || ($asyncevaladminsetting == 1 && !empty($this->useasynceval));
+        if (!$isenabledforquestion) {
+            return false; // Asynchronous evaluation is not enabled (at all or for this question).
+        }
         $isdryregrade = optional_param('regradealldry', 0, PARAM_BOOL)
             || optional_param('regradealldrydo', 0, PARAM_BOOL)
             || optional_param('dryrunregrade', 0, PARAM_BOOL);
         $ispreview = optional_param('previewid', 0, PARAM_INT);
-        return $isenabledforquestion && $this->step !== null && !$isdryregrade && !$ispreview;
+        if ($isdryregrade || $ispreview) {
+            return false; // No asynchronous evaluation on dry regardes or preview (because we can not properly apply the "needs grading" state).
+        }
+        $sql = "SELECT qa.behaviour
+                  FROM {question_attempts} qa
+                  JOIN {question_attempt_steps} qas ON qas.questionattemptid = qa.id
+                 WHERE qas.id = :stepid";
+        $behaviour = $DB->get_field_sql($sql, [ 'stepid' => $this->step->get_id() ]);
+        question_engine::load_behaviour_class($behaviour);
+        question_engine::load_behaviour_class('adaptive');
+        if (is_a('qbehaviour_' . $behaviour, 'qbehaviour_adaptive', true)) {
+            return false; // Asynchronous evaluation is incompatible with adaptive behaviour (which resets question state).
+        }
+        return true; // Everything seems fine for asynchronous evaluation!
     }
 
     /**

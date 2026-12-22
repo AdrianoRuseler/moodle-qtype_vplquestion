@@ -296,6 +296,7 @@ define([
         var qvplButtons = questionOuterDiv.querySelector('[data-role="qvpl-buttons"]');
         var globalTerminalWrapper = document.getElementById(wrapperId).parentElement;
         globalTerminalWrapper.style.zIndex = 1000; // It sets itself to 2000 which is too much for Moodle navigation.
+        globalTerminalWrapper.classList.add('position-relative'); // Necessary to put it where we want.
         qvplButtons.after(globalTerminalWrapper);
 
         // Show resize handle for terminal.

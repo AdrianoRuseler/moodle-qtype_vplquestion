@@ -37,6 +37,8 @@ define([
     var execfilesHiddenField = document.getElementsByName('execfiles')[0];
     var precheckExecfilesHiddenField = document.getElementsByName('precheckexecfiles')[0];
 
+    var execfilesDefaultContents = {};
+
     /**
      * Set editor content to a new content.
      * @param {Editor} aceEditor Ace editor object to reset.
@@ -194,7 +196,7 @@ define([
             modal.getRoot().on(ModalEvents.save, function() {
                 isConfirmed = true;
                 var fileName = fileTabs.querySelector('.currentfile').textContent;
-                updateEditorContent(aceEditor, hiddenField.dataset['default_' + fileName], false);
+                updateEditorContent(aceEditor, execfilesDefaultContents[fileName], false);
             });
             modal.getRoot().on(ModalEvents.hidden, function() {
                 if (!isConfirmed) {
@@ -204,7 +206,7 @@ define([
 
             filemanagement.querySelector('input[type=radio][value="inherit"]').addEventListener('click', function() {
                 var fileName = fileTabs.querySelector('.currentfile').textContent;
-                if (hiddenField.dataset['default_' + fileName].trim() !== aceEditor.getValue().trim()) {
+                if (execfilesDefaultContents[fileName].trim() !== aceEditor.getValue().trim()) {
                     modal.show();
                 }
             });
@@ -248,7 +250,7 @@ define([
                                     'role="tab" aria-controls="' + aceEditor.container.getAttribute('id') + '">' +
                                      execfile.name + getStatusChipHTML(status) +
                                  '</button>');
-            hiddenField.dataset['default_' + execfile.name] = defaultContent;
+            execfilesDefaultContents[execfile.name] = defaultContent;
         });
         hiddenField.value = JSON.stringify(execfilesObj);
 
@@ -333,7 +335,7 @@ define([
             aceEditor.getSession().setMode('ace/mode/' + VPLService.langOfFile(newFileName));
             var newFileContents = JSON.parse(hiddenField.value)[newFileName];
             if (newFileContents === undefined) {
-                newFileContents = hiddenField.dataset['default_' + newFileName];
+                newFileContents = execfilesDefaultContents[newFileName];
             }
             updateEditorContent(aceEditor, newFileContents, true);
         }

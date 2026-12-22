@@ -178,5 +178,26 @@ function xmldb_qtype_vplquestion_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2024103100, 'qtype', 'vplquestion');
     }
 
+    if ($oldversion < 2026102300) {
+        // Async evaluation may have created holes in question attempts sequences.
+        // It is fixed with that version, so try to patch these holes.
+        $sql = "SELECT qs1.id, qs1.sequencenumber
+                  FROM {question_attempt_steps} qs1
+                  JOIN {question_attempts} qa ON qa.id = qs1.questionattemptid
+                  JOIN {question} q ON q.id = qa.questionid
+             LEFT JOIN {question_attempt_steps} qs2 ON qs2.questionattemptid = qs1.questionattemptid
+                                                       AND qs2.sequencenumber = (qs1.sequencenumber - 1)
+                 WHERE qs1.sequencenumber > 0 AND q.qtype = 'vplquestion' AND qs2.id IS NULL";
+        $recordset = $DB->get_recordset_sql($sql);
+        foreach ($recordset as $record) {
+            $record->sequencenumber--;
+            $DB->update_record('question_attempt_steps', $record, true);
+        }
+        $recordset->close();
+
+        // Vplquestion savepoint reached.
+        upgrade_plugin_savepoint(true, 2026102300, 'qtype', 'vplquestion');
+    }
+
     return true;
 }

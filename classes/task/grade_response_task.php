@@ -108,7 +108,10 @@ class grade_response_task extends adhoc_task {
             $pendingstep->set_fraction($fraction);
             $quba = question_engine::load_questions_usage_by_activity($usageid);
             $observer = $quba->get_observer();
-            $observer->notify_step_modified($pendingstep, $questionattempt, $questionattempt->get_sequence_check_count());
+            // Keep the same sequence number!
+            // Else it creates a hole in sequence (0,1,2 -> 0,1,3 for example) and creates errors (e.g. when manually grading).
+            $seq = $DB->get_field('question_attempt_steps', 'sequencenumber', [ 'id' => $lastquestionstep->get_id() ]);
+            $observer->notify_step_modified($pendingstep, $questionattempt, $seq);
             $observer->notify_attempt_modified($questionattempt);
             question_engine::save_questions_usage_by_activity($quba);
 
